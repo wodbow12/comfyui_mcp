@@ -1,0 +1,69 @@
+[1m$ python -m comfyui_mcp.server[0m  [2m(stdio, COMFY_URL=http://127.0.0.1:8188)[0m
+[32m✓ initialize[0m  server=comfyui protocol=2025-11-25
+[32m✓ tools/list[0m  7 tools
+   [36mgenerate_img2img_sdxl   [0m [2mimage, prompt, negative_prompt, denoise, seed, steps, cfg, checkpoint[0m
+   [36mgenerate_txt2img_sdxl   [0m [2mprompt, negative_prompt, width, height, seed, steps, cfg, checkpoint[0m
+   [36mlist_workflows          [0m [2m-[0m
+   [36mlist_models             [0m [2mkind[0m
+   [36mupload_image            [0m [2mpath, data_base64, filename[0m
+   [36msubmit_job              [0m [2mworkflow, params[0m
+   [36mget_job                 [0m [2mprompt_id[0m
+   [2mcheckpoint.enum ← /object_info: ['sd_xl_base_1.0.safetensors', 'juggernautXL_v9.safetensors', 'dreamshaperXL_turbo.safetensors'][0m
+
+[1m▶ tools/call list_workflows[0m
+   │ - img2img_sdxl → tool `generate_img2img_sdxl`: SDXL 기반 이미지→이미지 변환. upload_image로 올린 이미지를 프롬프트 방향으로 다시 그림.
+   │     · image (string, 필수) upload_image가 돌려준 ComfyUI input 파일명
+   │     · prompt (string, 필수) 긍정 프롬프트 (영문 권장)
+   │     · negative_prompt (string, 기본 blurry, lowres, watermark)
+   │     · denoise (number, 기본 0.6, 범위 0.05~1.0) 원본에서 벗어나는 정도. 낮을수록 원본 유지
+   │     · seed (integer, 기본 -1) 시드. -1이면 랜덤
+   │ …
+
+[1m▶ tools/call generate_txt2img_sdxl[0m [2m{'prompt': 'sunset over snowy mountains, golden hour', 'seed': 20261029, 'steps': 20}[0m  [33m# 기본 생성[0m
+   [35mprogress[0m [░░░░░░░░░░░░░░░░░░░░]   0.0%  실행 시작
+   [35mprogress[0m [█░░░░░░░░░░░░░░░░░░░]   7.1%  KSampler 실행 중
+   [35mprogress[0m [█████░░░░░░░░░░░░░░░]  26.0%  샘플링 4/20
+   [35mprogress[0m [████████░░░░░░░░░░░░]  42.0%  샘플링 8/20
+   [35mprogress[0m [███████████░░░░░░░░░]  58.0%  샘플링 12/20
+   [35mprogress[0m [██████████████░░░░░░]  74.0%  샘플링 16/20
+   [35mprogress[0m [██████████████████░░]  90.0%  샘플링 20/20
+   [35mprogress[0m [████████████████████] 100.0%  완료
+   ← [32mok[0m (4.6s)
+   │ [36m[image/jpeg thumbnail 15KB][0m
+   │ 원본: C:\Users\wodbo\comfyui-mcp-outputs\mcp_txt2img_00005_.png (1024x1024, 765KB → 썸네일 15KB)[0m
+   │ resource: comfyui://outputs/mcp_txt2img_00005_.png[0m
+   │ prompt_id=6ff7504b-7394-478d-b549-2d38313bc24d, seed=20261029, width=1024, height=1024, steps=20[0m
+
+[1m▶ tools/call generate_txt2img_sdxl[0m [2m{'prompt': 'neon cyberpunk city at night', 'width': 2048, 'height': 2048, 'steps': 20}[0m  [33m# 의도적 실패: VRAM 초과[0m
+   [35mprogress[0m [░░░░░░░░░░░░░░░░░░░░]   0.0%  실행 시작
+   [35mprogress[0m [█░░░░░░░░░░░░░░░░░░░]   7.1%  KSampler 실행 중
+   ← [31misError=true[0m (1.3s)
+   [31m│ 생성 실패: KSampler 노드에서 오류: Allocation on device 0 would exceed allowed memory. (out of memory)[0m
+   [31m│ Currently allocated     : 7.21 GiB[0m
+   [31m│ Requested               : 9.00 GiB[0m
+   [31m│ Device limit            : 8.00 GiB[0m
+   [31m│ 힌트: VRAM이 부족합니다. width/height를 1024 이하로 낮추거나 steps를 줄여 다시 시도하세요.[0m
+
+[1m▶ tools/call generate_txt2img_sdxl[0m [2m{'prompt': 'neon cyberpunk city at night', 'width': 1024, 'height': 1024, 'steps': 20, 'seed': 77}[0m  [33m# 힌트대로 해상도 낮춰 재시도[0m
+   [35mprogress[0m [░░░░░░░░░░░░░░░░░░░░]   0.0%  실행 시작
+   [35mprogress[0m [█░░░░░░░░░░░░░░░░░░░]   7.1%  KSampler 실행 중
+   [35mprogress[0m [█████░░░░░░░░░░░░░░░]  26.0%  샘플링 4/20
+   [35mprogress[0m [████████░░░░░░░░░░░░]  42.0%  샘플링 8/20
+   [35mprogress[0m [███████████░░░░░░░░░]  58.0%  샘플링 12/20
+   [35mprogress[0m [██████████████░░░░░░]  74.0%  샘플링 16/20
+   [35mprogress[0m [██████████████████░░]  90.0%  샘플링 20/20
+   [35mprogress[0m [████████████████████] 100.0%  완료
+   ← [32mok[0m (4.6s)
+   │ [36m[image/jpeg thumbnail 20KB][0m
+   │ 원본: C:\Users\wodbo\comfyui-mcp-outputs\mcp_txt2img_00006_.png (1024x1024, 839KB → 썸네일 20KB)[0m
+   │ resource: comfyui://outputs/mcp_txt2img_00006_.png[0m
+   │ prompt_id=fa9aa825-94ff-4a1c-9066-892bdbee5568, seed=77, width=1024, height=1024, steps=20[0m
+
+[1m▶ tools/call generate_txt2img_sdxl[0m [2m{'prompt': 'x', 'checkpoint': 'sd15_unknown.safetensors'}[0m  [33m# 스키마 enum 위반 → 호출 전 차단[0m
+   ← [31misError=true[0m (0.0s)
+   [31m│ Error executing tool generate_txt2img_sdxl: 1 validation error for generate_txt2img_sdxlArguments[0m
+   [31m│ checkpoint[0m
+   [31m│   Input should be 'sd_xl_base_1.0.safetensors', 'juggernautXL_v9.safetensors' or 'dreamshaperXL_turbo.safetensors' [type=literal_error, input_value='sd15_unknown.safetensors', input_type=str][0m
+   [31m│     For further information visit https://errors.pydantic.dev/2.14/v/literal_error[0m
+
+[32m✓ resources/templates/list[0m  comfyui://workflows/{name}, comfyui://outputs/{filename}

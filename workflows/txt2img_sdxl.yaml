@@ -1,0 +1,62 @@
+name: txt2img_sdxl
+description: SDXL 기반 텍스트→이미지 생성. 사진풍 일반 용도.
+graph: txt2img_sdxl.api.json
+
+# Claude에게 노출되는 파라미터. 키 이름이 곧 tool 인자명이 된다.
+params:
+  prompt:
+    type: string
+    required: true
+    description: 긍정 프롬프트 (영문 권장)
+    target: { node: "Positive Prompt", input: text }
+  negative_prompt:
+    type: string
+    default: "blurry, lowres, watermark"
+    description: 부정 프롬프트
+    target: { node: "Negative Prompt", input: text }
+  width:
+    type: integer
+    default: 1024
+    min: 512
+    max: 2048
+    step: 64
+    description: 가로 px (64 단위로 내림 정렬)
+    target: { node: "Empty Latent Image", input: width }
+  height:
+    type: integer
+    default: 1024
+    min: 512
+    max: 2048
+    step: 64
+    description: 세로 px (64 단위로 내림 정렬)
+    target: { node: "Empty Latent Image", input: height }
+  seed:
+    type: integer
+    default: -1            # -1이면 서버가 랜덤 생성
+    description: 시드. -1이면 랜덤, 같은 값이면 같은 결과
+    target: { node: "KSampler", input: seed }
+  steps:
+    type: integer
+    default: 25
+    min: 1
+    max: 60
+    description: 샘플링 스텝 수
+    target: { node: "KSampler", input: steps }
+  cfg:
+    type: number
+    default: 6.5
+    min: 1
+    max: 15
+    description: 프롬프트 충실도 (CFG scale)
+    target: { node: "KSampler", input: cfg }
+  checkpoint:
+    type: string
+    default: sd_xl_base_1.0.safetensors
+    description: 체크포인트 파일명
+    choices_from: { node_class: CheckpointLoaderSimple, input: ckpt_name }   # /object_info에서 동적 조회
+    target: { node: "Load Checkpoint", input: ckpt_name }
+
+# 결과를 읽을 노드
+outputs:
+  - node: "Save Image"
+    kind: image

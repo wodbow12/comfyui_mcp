@@ -1,0 +1,52 @@
+name: img2img_sdxl
+description: SDXL 기반 이미지→이미지 변환. upload_image로 올린 이미지를 프롬프트 방향으로 다시 그림.
+graph: img2img_sdxl.api.json
+
+params:
+  image:
+    type: string
+    required: true
+    description: upload_image가 돌려준 ComfyUI input 파일명
+    target: { node: "Load Image", input: image }
+  prompt:
+    type: string
+    required: true
+    description: 긍정 프롬프트 (영문 권장)
+    target: { node: "Positive Prompt", input: text }
+  negative_prompt:
+    type: string
+    default: "blurry, lowres, watermark"
+    target: { node: "Negative Prompt", input: text }
+  denoise:
+    type: number
+    default: 0.6
+    min: 0.05
+    max: 1.0
+    description: 원본에서 벗어나는 정도. 낮을수록 원본 유지
+    target: { node: "KSampler", input: denoise }
+  seed:
+    type: integer
+    default: -1
+    description: 시드. -1이면 랜덤
+    target: { node: "KSampler", input: seed }
+  steps:
+    type: integer
+    default: 25
+    min: 1
+    max: 60
+    target: { node: "KSampler", input: steps }
+  cfg:
+    type: number
+    default: 6.5
+    min: 1
+    max: 15
+    target: { node: "KSampler", input: cfg }
+  checkpoint:
+    type: string
+    default: sd_xl_base_1.0.safetensors
+    choices_from: { node_class: CheckpointLoaderSimple, input: ckpt_name }
+    target: { node: "Load Checkpoint", input: ckpt_name }
+
+outputs:
+  - node: "Save Image"
+    kind: image

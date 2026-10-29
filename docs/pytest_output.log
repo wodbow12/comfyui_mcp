@@ -1,0 +1,39 @@
+[1m============================= test session starts =============================[0m
+platform win32 -- Python 3.13.9, pytest-9.2.0, pluggy-1.7.0 -- C:\workspace\mcp\comfyui\.venv\Scripts\python.exe
+rootdir: C:\workspace\mcp\comfyui
+configfile: pyproject.toml
+testpaths: tests
+plugins: anyio-4.15.1, asyncio-1.4.1
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=session, asyncio_default_test_loop_scope=session
+[1mcollecting ... [0mcollected 28 items
+
+tests/test_mapper.py::test_loads_all_templates [32mPASSED[0m[32m                    [  3%][0m
+tests/test_mapper.py::test_index_by_title_and_class_ordinal [32mPASSED[0m[32m       [  7%][0m
+tests/test_mapper.py::test_render_puts_values_into_mapped_nodes [32mPASSED[0m[32m   [ 10%][0m
+tests/test_mapper.py::test_render_does_not_mutate_template [32mPASSED[0m[32m        [ 14%][0m
+tests/test_mapper.py::test_step_alignment_and_clamping [32mPASSED[0m[32m            [ 17%][0m
+tests/test_mapper.py::test_random_seed_when_minus_one [32mPASSED[0m[32m             [ 21%][0m
+tests/test_mapper.py::test_missing_required_and_unknown_params [32mPASSED[0m[32m    [ 25%][0m
+tests/test_mapper.py::test_input_schema [32mPASSED[0m[32m                           [ 28%][0m
+tests/test_mapper.py::test_applied_values_reports_resolved_seed [32mPASSED[0m[32m   [ 32%][0m
+tests/test_mapper.py::test_bad_target_fails_at_load [32mPASSED[0m[32m               [ 35%][0m
+tests/test_mapper.py::test_title_mapping_survives_node_renumbering [32mPASSED[0m[32m [ 39%][0m
+tests/test_runner.py::test_consume_event_sequence [32mPASSED[0m[32m                 [ 42%][0m
+tests/test_runner.py::test_consume_execution_error [32mPASSED[0m[32m                [ 46%][0m
+tests/test_runner.py::test_format_validation [32mPASSED[0m[32m                      [ 50%][0m
+tests/test_runner.py::test_run_end_to_end [32mPASSED[0m[32m                         [ 53%][0m
+tests/test_runner.py::test_run_validation_error [32mPASSED[0m[32m                   [ 57%][0m
+tests/test_runner.py::test_run_out_of_memory [32mPASSED[0m[32m                      [ 60%][0m
+tests/test_runner.py::test_timeout_returns_prompt_id [32mPASSED[0m[32m              [ 64%][0m
+tests/test_runner.py::test_ws_drop_falls_back_to_history [32mPASSED[0m[32m          [ 67%][0m
+tests/test_runner.py::test_unreachable_comfyui [32mPASSED[0m[32m                    [ 71%][0m
+tests/test_server.py::test_tools_and_schema [32mPASSED[0m[32m                       [ 75%][0m
+tests/test_server.py::test_generate_returns_thumbnail_and_progress [32mPASSED[0m[32m [ 78%][0m
+tests/test_server.py::test_schema_validation_rejects_out_of_range [32mPASSED[0m[32m [ 82%][0m
+tests/test_server.py::test_oom_error_is_readable_with_hint [32mPASSED[0m[32m        [ 85%][0m
+tests/test_server.py::test_upload_then_img2img [32mPASSED[0m[32m                    [ 89%][0m
+tests/test_server.py::test_submit_and_get_job [32mPASSED[0m[32m                     [ 92%][0m
+tests/test_server.py::test_resources [32mPASSED[0m[32m                              [ 96%][0m
+tests/test_server.py::test_list_workflows_and_models [32mPASSED[0m[32m              [100%][0m
+
+[32m============================= [32m[1m28 passed[0m[32m in 11.28s[0m[32m =============================[0m
