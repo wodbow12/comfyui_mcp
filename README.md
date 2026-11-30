@@ -23,7 +23,7 @@
 11. [스크린샷](#11-스크린샷)
 12. [핵심 설계 결정](#12-핵심-설계-결정)
 13. [설계 문서 대비 구현에서 보완한 점](#13-설계-문서-대비-구현에서-보완한-점)
-14. [설정 · 운영](#14-설정--운영)
+14. [설정과 운영](#14-설정과-운영)
 15. [트러블슈팅](#15-트러블슈팅)
 16. [디렉터리 구조](#16-디렉터리-구조)
 17. [로드맵](#17-로드맵)
@@ -36,11 +36,11 @@ ComfyUI는 강력하지만, 프로그램에서 쓰려면 **수백 줄짜리 노�
 
 | 문제 | 결과 |
 | --- | --- |
-| 그래프를 모델이 직접 조립 | 링크 누락·잘못된 노드 ID로 실패율 급증, 토큰 비용 증가 |
+| 그래프를 모델이 직접 조립 | 링크 누락이나 잘못된 노드 ID로 실패하기 쉽고, 입력이 길어짐 |
 | 실행 중 상태를 모름 | 20~60초 걸리는 작업이 "멈춤"이나 "실패"로 오인됨 |
 | 실패 원인이 예외/스택트레이스로만 나옴 | 모델이 무엇을 바꿔야 할지 판단 불가 |
 
-이 프로젝트는 ComfyUI와 Claude 사이에 **어댑터 서버**를 두어 이 문제를 풉니다. Claude는 노드 그래프를 모르고, ComfyUI는 MCP를 모릅니다. 변환·중계·상태 추적은 전부 서버 안에서 처리합니다.
+이 프로젝트는 ComfyUI와 Claude 사이에 **어댑터 서버**를 두어 이 문제를 풉니다. Claude는 노드 그래프를 모르고, ComfyUI는 MCP를 모릅니다. 변환, 중계, 상태 추적은 전부 서버 안에서 처리합니다.
 
 ```text
 사용자: "눈 덮인 산 위 노을 사진 한 장 만들어줘"
@@ -56,7 +56,7 @@ Claude → generate_txt2img_sdxl(prompt="sunset over snowy mountains, golden hou
 - **실시간 진행률.** ComfyUI WebSocket 이벤트를 MCP `notifications/progress`로 중계합니다. 값은 0→100으로 단조 증가하도록 정규화하고, 초당 2회로 스로틀합니다.
 - **컨텍스트 절약형 결과.** 512px JPEG 썸네일(원본 대비 −98%)만 image 콘텐츠로 돌려주고, 원본은 디스크 경로와 `comfyui://outputs/…` resource로 제공합니다.
 - **읽을 수 있는 실패.** 모든 실패를 `isError=true` 텍스트와 **재시도 힌트**로 돌려줘, 모델이 파라미터를 바꿔 스스로 다시 시도합니다.
-- **장시간·배치 작업.** `submit_job` / `get_job` 비동기 경로를 제공합니다. 동기 생성이 타임아웃되어도 `prompt_id`로 이어받을 수 있습니다.
+- **장시간, 배치 작업.** `submit_job` / `get_job` 비동기 경로를 제공합니다. 동기 생성이 타임아웃되어도 `prompt_id`로 이어받을 수 있습니다.
 - **네트워크 복원력.** WebSocket이 끊기면 `/history` 폴링으로 전환해, 일시적인 끊김이 "생성 실패"로 보고되지 않습니다.
 - **GPU 없이 개발.** API 호환 mock ComfyUI를 포함해 로컬과 CI 어디서든 end-to-end로 실행할 수 있습니다.
 
@@ -163,7 +163,7 @@ sequenceDiagram
 | 모듈 | 책임 | 비고 |
 | --- | --- | --- |
 | `server.py` | tool/resource 등록, 동적 시그니처 생성, 결과 포장, 에러 힌트, stdio 보호 | `ComfyMCP` 클래스가 런타임 상태 보유 |
-| `mapper.py` | YAML 로드, `_meta.title` / `class_type#n` 색인, 값 치환·형변환·정렬·클램프, JSON Schema | 순수 로직(I/O는 파일 읽기뿐), 단위 테스트 대상 |
+| `mapper.py` | YAML 로드, `_meta.title` / `class_type#n` 색인, 값 치환, 형변환, 정렬, 클램프, JSON Schema | 순수 로직(I/O는 파일 읽기뿐), 단위 테스트 대상 |
 | `runner.py` | WS 선연결 → 큐잉, 이벤트 소비, 진행률 정규화, 타임아웃, `/history` 폴백 | `JobResult` 반환 |
 | `client.py` | `/prompt` `/history` `/queue` `/view` `/upload/image` `/object_info` 래퍼 | 호출마다 `httpx.AsyncClient`를 새로 생성(이벤트 루프 독립) |
 | `images.py` | 썸네일 생성 (RGBA → RGB 합성, JPEG q85) | |
@@ -174,12 +174,12 @@ sequenceDiagram
 
 | Tool | 입력 | 출력 | 용도 |
 | --- | --- | --- | --- |
-| `generate_txt2img_sdxl` | `prompt`*, `negative_prompt`, `width`, `height`, `seed`, `steps`, `cfg`, `checkpoint` | 썸네일 image + 원본 경로·seed·`prompt_id` | 텍스트 → 이미지 (동기, 진행률 알림) |
+| `generate_txt2img_sdxl` | `prompt`*, `negative_prompt`, `width`, `height`, `seed`, `steps`, `cfg`, `checkpoint` | 썸네일 image + 원본 경로, seed, `prompt_id` | 텍스트 → 이미지 (동기, 진행률 알림) |
 | `generate_img2img_sdxl` | `image`*, `prompt`*, `negative_prompt`, `denoise`, `seed`, `steps`, `cfg`, `checkpoint` | 동일 | 이미지 → 이미지 |
-| `list_workflows` | — | 템플릿, tool 이름, 파라미터(타입·기본값·범위) | 모델이 가장 먼저 호출 |
+| `list_workflows` | — | 템플릿, tool 이름, 파라미터(타입, 기본값, 범위) | 모델이 가장 먼저 호출 |
 | `list_models` | `kind`: `checkpoint` \| `lora` \| `vae` \| `controlnet` | 설치 파일명 목록 | 모델 선택 전 조회 |
 | `upload_image` | `path` 또는 `data_base64` (+`filename`) | ComfyUI input 파일명 | img2img 입력 준비 |
-| `submit_job` | `workflow`, `params` | `prompt_id`, 실제 seed | 배치·장시간 작업 큐잉 |
+| `submit_job` | `workflow`, `params` | `prompt_id`, 실제 seed | 배치, 장시간 작업 큐잉 |
 | `get_job` | `prompt_id` | `pending (n번째)` / `running` / 완료 시 썸네일 | 비동기 결과 조회, 타임아웃된 작업 이어받기 |
 
 `*` 필수. `generate_*` tool은 `workflows/*.yaml`마다 하나씩 자동 생성됩니다.
@@ -266,7 +266,7 @@ outputs:
 
 ### 6.3 왜 노드 ID가 아니라 제목인가
 
-ComfyUI에서 노드를 추가·삭제하고 다시 저장하면 노드 ID가 다시 매겨집니다. ID를 하드코딩한 매핑은 그때마다 깨지지만, 제목 기반 매핑은 그대로 동작합니다. `test_title_mapping_survives_node_renumbering`이 모든 ID를 +100 한 그래프로 이를 검증합니다.
+ComfyUI에서 노드를 추가, 삭제하고 다시 저장하면 노드 ID가 다시 매겨집니다. ID를 하드코딩한 매핑은 그때마다 깨지지만, 제목 기반 매핑은 그대로 동작합니다. `test_title_mapping_survives_node_renumbering`이 모든 ID를 +100 한 그래프로 이를 검증합니다.
 
 ## 7. 진행률 중계 설계
 
@@ -308,11 +308,11 @@ ComfyUI는 진행 상황을 서로 다른 척도로 보냅니다.
 | ComfyUI 미기동 | WS 연결 / HTTP | `ComfyUI WebSocket(…) 연결 실패` + `COMFY_URL` 확인 힌트 |
 | 타임아웃 | `asyncio.wait_for` | "`get_job(prompt_id='…')`로 이어서 확인할 수 있습니다" |
 
-데모(스크린샷 04)에서는 2048×2048 요청이 OOM으로 실패하자, 힌트를 따라 1024×1024로 재시도해 성공하는 흐름을 보여줍니다.
+데모(스크린샷 04, mock ComfyUI의 VRAM 한도 재현)에서는 2048×2048 요청이 OOM으로 실패하자, 힌트를 따라 1024×1024로 재시도해 성공하는 흐름을 보여줍니다.
 
 ## 9. Mock ComfyUI
 
-`mock_comfyui/`는 GPU 없이 개발·테스트·데모하기 위한 **API 호환 mock**입니다. 서버 코드와 테스트는 실제 ComfyUI와 똑같은 프로토콜로 mock과 통신합니다.
+`mock_comfyui/`는 GPU 없이 개발, 테스트, 데모하기 위한 **API 호환 mock**입니다. 서버 코드와 테스트는 실제 ComfyUI와 똑같은 프로토콜로 mock과 통신합니다.
 
 - **엔드포인트:** `POST /prompt`, `GET /history[/{id}]`, `GET /queue`, `GET /view`, `POST /upload/image`, `GET /object_info[/{class}]`, `GET /system_stats`, `WS /ws?clientId=`
 - **이벤트 순서와 페이로드 형식:** ComfyUI와 같습니다(`status` → `execution_start` → `execution_cached` → `executing` × N → `progress` × steps → 바이너리 프리뷰 → `executed` → `execution_success` → `executing(null)`).
@@ -326,7 +326,7 @@ ComfyUI는 진행 상황을 서로 다른 척도로 보냅니다.
 | 직전 작업과 같은 체크포인트 | 로더 노드가 `execution_cached`로 보고됨 |
 | 여러 작업 동시 요청 | 단일 큐로 순차 처리, `queue_remaining` 브로드캐스트 |
 
-- **이미지:** 프롬프트 키워드(sunset, night, ocean, forest, desert, snow, cyberpunk 등)로 팔레트를 고르고, seed로 지형을 결정하는 절차적 풍경입니다. 같은 seed면 같은 이미지가 나오고, `cfg`·`steps`가 대비·선명도에 반영됩니다. 왼쪽 아래에 `ComfyUI mock` 표시가 들어갑니다.
+- **이미지:** 프롬프트 키워드(sunset, night, ocean, forest, desert, snow, cyberpunk 등)로 팔레트를 고르고, seed로 지형을 결정하는 절차적 풍경입니다. 같은 seed면 같은 이미지가 나오고, `cfg`, `steps`가 대비, 선명도에 반영됩니다. 왼쪽 아래에 `ComfyUI mock` 표시가 들어갑니다.
 
 ```bash
 python -m mock_comfyui.server --port 8188 --step-delay 0.12   # 스텝당 지연(초)
@@ -338,9 +338,9 @@ python -m mock_comfyui.server --port 8188 --step-delay 0.12   # 스텝당 지연
 
 | 층 | 파일 | 개수 | 내용 |
 | --- | --- | --- | --- |
-| 단위 | `tests/test_mapper.py` | 11 | 제목·`class#n` 색인, 값 치환, 원본 불변, 64 정렬·클램프, 랜덤 seed, 필수/미지 파라미터, 스키마, 잘못된 target의 기동 실패, ID 재번호 내성 |
-| 단위 + 통합 | `tests/test_runner.py` | 9 | 스크립트된 이벤트 시퀀스(타 클라이언트 이벤트·바이너리 프레임 포함), 진행률 단조성, 실행 에러, 검증 에러 포맷, mock 대상 end-to-end, 400 검증 실패, OOM, 타임아웃, **WS 끊김 → /history 폴백**, ComfyUI 미기동 |
-| 프로토콜 | `tests/test_server.py` | 8 | 인메모리 MCP 클라이언트로 tools/list 스키마(범위·enum·`ctx` 비노출), 썸네일 크기, 진행률 알림, 범위 위반 거부, OOM 힌트, 업로드 → img2img, submit/get_job, resources |
+| 단위 | `tests/test_mapper.py` | 11 | 제목, `class#n` 색인, 값 치환, 원본 불변, 64 정렬, 클램프, 랜덤 seed, 필수/미지 파라미터, 스키마, 잘못된 target의 기동 실패, ID 재번호 내성 |
+| 단위 + 통합 | `tests/test_runner.py` | 9 | 스크립트된 이벤트 시퀀스(타 클라이언트 이벤트, 바이너리 프레임 포함), 진행률 단조성, 실행 에러, 검증 에러 포맷, mock 대상 end-to-end, 400 검증 실패, OOM, 타임아웃, **WS 끊김 → /history 폴백**, ComfyUI 미기동 |
+| 프로토콜 | `tests/test_server.py` | 8 | 인메모리 MCP 클라이언트로 tools/list 스키마(범위, enum, `ctx` 비노출), 썸네일 크기, 진행률 알림, 범위 위반 거부, OOM 힌트, 업로드 → img2img, submit/get_job, resources |
 
 ```bash
 pytest -v
@@ -368,7 +368,7 @@ YAML의 `description`이 placeholder로, `default`가 초깃값으로 표시되�
 
 ### 생성 결과
 
-썸네일(image 콘텐츠)과 원본 경로·해상도·용량·seed·resource URI입니다.
+썸네일(image 콘텐츠)과 원본 경로, 해상도, 용량, seed, resource URI입니다.
 
 ![result](docs/screenshots/03_generate_result_thumbnail.png)
 
@@ -390,7 +390,7 @@ initialize → tools/list → 진행률이 0→100으로 증가하며 생성 →
 
 ![gallery](docs/screenshots/08_output_gallery.png)
 
-### 측정값 (이 저장소에서 실측)
+### 측정값 (이 저장소에서 실측, mock ComfyUI 기준)
 
 | 항목 | 값 | 근거 |
 | --- | --- | --- |
@@ -402,7 +402,7 @@ initialize → tools/list → 진행률이 0→100으로 증가하며 생성 →
 
 | 결정 | 선택 | 기각한 대안 | 이유 |
 | --- | --- | --- | --- |
-| Tool 추상화 수준 | 템플릿 + 의미 파라미터 | `queue_prompt(workflow_json)` 하나 | LLM이 그래프를 조립하면 실패율과 토큰 비용이 급증합니다. 파라미터만 노출하면 호출이 정확해지고 설명도 짧아집니다 |
+| Tool 추상화 수준 | 템플릿 + 의미 파라미터 | `queue_prompt(workflow_json)` 하나 | LLM이 그래프를 조립하면 링크 누락이나 잘못된 노드 ID로 실패하기 쉽고 입력이 길어집니다. 파라미터만 노출하면 모델이 다룰 입력이 줄고 설명도 짧아집니다 |
 | 실행 방식 | 동기 블로킹 + progress 알림 (기본), 잡 방식은 옵션 | 폴링 전용 잡 방식 | 이미지 한 장은 20~60초라 한 번의 호출로 끝내는 편이 모델과 사용자 모두 편합니다 |
 | 결과 형태 | 512px 썸네일 + 원본 경로/resource | 원본 PNG 전체 base64 | 1024² PNG는 약 800KB로 컨텍스트를 낭비합니다. 모델은 썸네일로 판단합니다 |
 | 노드 식별 | `_meta.title` → `class_type#n` | 노드 ID 하드코딩 | ComfyUI에서 다시 저장해도 매핑이 유지됩니다 |
@@ -423,7 +423,7 @@ initialize → tools/list → 진행률이 0→100으로 증가하며 생성 →
 7. **`get_job`의 `/queue` 조회.** 미완료 작업이 대기열 몇 번째인지, 실행 중인지 알려줍니다.
 8. **SDK 버전 고정.** `mcp` 2.x에서 `FastMCP`가 `MCPServer`로 바뀌어 `mcp>=1.20,<2`로 고정했습니다.
 
-## 14. 설정 · 운영
+## 14. 설정과 운영
 
 | 환경변수 | 기본값 | 설명 |
 | --- | --- | --- |
@@ -497,9 +497,11 @@ python scripts/make_gallery.py docs/gallery_src docs/screenshots/08_output_galle
 - [ ] Streamable HTTP 전송: GPU 서버에 두고 여러 클라이언트가 공유, `OUTPUT_DIR` 대신 `/view` URL 반환
 - [ ] LoRA / ControlNet 템플릿 (`list_models`는 이미 지원)
 - [ ] 실제 GPU 환경에서 tool 호출 성공률, 재시도 횟수 측정
+- [ ] 실제 GPU 환경에서 썸네일 크기와 생성 시간 측정
 - [ ] 중간 프리뷰(바이너리 프레임)를 진행률 알림에 첨부
 - [ ] 생성 취소 tool (`/interrupt`)
 
 ---
 
-**Author** Dongwon Lee · [wodbow12](https://github.com/wodbow12)
+**Author** Dongwon Lee, [wodbow12](https://github.com/wodbow12)  
+**License** [MIT](LICENSE)
